@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2458E8">
+<title>직코 AI 퀴즈 이벤트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --blue:#2458E8; --blue-d:#1440B8;
+    --orange:#FF650D; --orange-d:#D94A00;
+    --yellow:#FECE00; --yellow-d:#E09A00;
+    --ink:#1E1E1E; --muted:#6B6B6B; --line:#E6E6E6;
+    --ok:#12A150; --bad:#E5484D;
+    --bg:var(--blue); --accent:var(--blue); --accent-d:var(--blue-d);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:var(--bg);color:var(--ink);transition:background .35s;overflow-x:hidden}
+  body.t-blue{--bg:var(--blue);--accent:var(--blue);--accent-d:var(--blue-d)}
+  body.t-orange{--bg:var(--orange);--accent:var(--orange);--accent-d:var(--orange-d)}
+  body.t-yellow{--bg:var(--yellow);--accent:#F08C00;--accent-d:var(--yellow-d)}
+  .wrap{max-width:440px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:0 16px calc(24px + env(safe-area-inset-bottom));position:relative}
+  header{display:flex;flex-direction:column;align-items:center;padding-top:18px;gap:12px}
+  header img{height:16px}
+  .progress{width:100%;height:6px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .35s}
+  .screen{display:none;flex:1;flex-direction:column;animation:in .35s ease}
+  .screen.on{display:flex}
+  @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* 말풍선 */
+  .bubble{position:relative;background:#fff;border:4px solid var(--accent-d);border-radius:28px;padding:18px 18px;margin:18px 8px 0;
+    text-align:center;font-weight:800;font-size:20px;line-height:1.4;color:var(--accent-d);white-space:pre-line;word-break:keep-all}
+  .bubble::after{content:"";position:absolute;left:22%;bottom:-20px;width:30px;height:30px;background:#fff;border:4px solid var(--accent-d);
+    border-top:none;border-left:none;transform:rotate(45deg) skew(8deg,8deg);border-radius:0 0 8px 0}
+  .bubble .qn{display:block;font-size:14px;font-weight:800;opacity:.75;margin-bottom:4px;letter-spacing:.04em}
+  .char{display:block;width:62%;max-width:240px;margin:6px auto -6px;pointer-events:none;user-select:none}
+  .char.small{width:44%}
+  .char{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 96%,transparent);
+    -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 96%,transparent);mask-composite:intersect}
+  .hint{text-align:center;color:#fff;font-weight:700;font-size:13px;opacity:.9;margin:2px 0 10px}
+  body.t-yellow .hint{color:#6B4500}
+
+  /* 버튼 */
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .opt{appearance:none;border:0;width:100%;min-height:56px;border-radius:99px;background:#fff;color:var(--ink);font:inherit;font-size:17px;font-weight:700;
+    padding:12px 22px;box-shadow:0 4px 0 rgba(0,0,0,.14);cursor:pointer;transition:transform .08s,background .2s,opacity .2s;position:relative;word-break:keep-all}
+  .opt small{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:2px}
+  .opt:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.14)}
+  .opt.right{background:#fff;outline:4px solid var(--ok);color:var(--ok)}
+  .opt.wrong{background:rgba(255,255,255,.55);color:#555;text-decoration:line-through}
+  .opt.dim{opacity:.55}
+  .opt[disabled]{cursor:default}
+  .opt .mark{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-weight:900}
+  .cta{appearance:none;border:0;width:100%;min-height:58px;border-radius:99px;background:var(--ink);color:#fff;font:inherit;font-size:18px;font-weight:800;
+    margin-top:14px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .cta[disabled]{opacity:.45}
+  .cta.light{background:#fff;color:var(--ink)}
+  .explain{background:rgba(255,255,255,.95);border-radius:18px;padding:14px 16px;margin-top:12px;font-size:15px;line-height:1.5;font-weight:600;word-break:keep-all}
+  .explain b{display:block;font-size:16px;margin-bottom:2px}
+  .explain.ok b{color:var(--ok)} .explain.no b{color:var(--bad)}
+
+  /* 인트로 */
+  .intro-title{color:#fff;text-align:center;font-weight:900;font-size:30px;line-height:1.25;margin:22px 0 6px;word-break:keep-all}
+  .intro-sub{color:#fff;text-align:center;font-weight:700;opacity:.9;font-size:14px}
+  .intro-text{color:#fff;text-align:center;font-size:16px;line-height:1.55;font-weight:600;white-space:pre-line;margin:8px 0 0;word-break:keep-all}
+  .prizes{background:rgba(255,255,255,.14);border-radius:18px;padding:12px 16px;color:#fff;font-size:14px;line-height:1.8;font-weight:600;margin-top:12px}
+  .prizes b{font-weight:800;display:inline-block;min-width:44px}
+
+  /* 폼 */
+  .sheet{background:#fff;border-radius:24px;padding:20px 18px;margin-top:16px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+  .sheet h2{margin:0 0 4px;font-size:21px;font-weight:800}
+  .sheet p.lead{margin:0 0 16px;color:var(--muted);font-size:14px}
+  label.f{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+  label.f em{font-style:normal;color:var(--muted);font-weight:500}
+  input.in{width:100%;height:52px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-size:17px;outline:none;background:#fff}
+  input.in:focus{border-color:var(--accent)}
+  .role-chip{display:inline-block;background:#F3F5FF;color:var(--blue-d);font-weight:700;font-size:13px;padding:6px 12px;border-radius:99px}
+  .agree{border:2px solid var(--line);border-radius:16px;margin-top:16px;overflow:hidden}
+  .agree .row{display:flex;align-items:center;gap:10px;padding:13px 14px;font-size:14.5px;font-weight:700;line-height:1.35}
+  .agree .row+.row,.agree .body+.row{border-top:1px solid var(--line)}
+  .agree .row.all{background:#FAFAFA;font-size:16px}
+  .agree input{width:22px;height:22px;flex:none;accent-color:var(--blue)}
+  .agree .row span{flex:1;word-break:keep-all}
+  .agree .toggle{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;flex:none}
+  .agree .body{display:none;padding:0 14px 12px 46px;font-size:12.5px;color:var(--muted);white-space:pre-line;line-height:1.6}
+  .agree .body.open{display:block}
+  .err{color:var(--bad);font-size:14px;font-weight:700;margin-top:10px;min-height:20px;text-align:center}
+
+  /* 추첨 */
+  .draw-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff}
+  .draw-box .char{width:66%;animation:shake .5s ease-in-out infinite}
+  @keyframes shake{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-14px) scale(1.03)}}
+  .roll{margin-top:18px;background:#fff;color:var(--accent-d);border-radius:99px;padding:14px 26px;font-weight:900;font-size:22px;min-width:240px}
+  .draw-box p{font-weight:700;font-size:16px;margin-top:14px;opacity:.95}
+
+  /* 결과 */
+  .result{background:#fff;border-radius:28px;padding:24px 20px 20px;margin-top:14px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12);position:relative;overflow:hidden}
+  .grade{display:inline-block;background:var(--ink);color:#fff;font-weight:900;font-size:16px;padding:6px 16px;border-radius:99px}
+  .grade.g-special{background:linear-gradient(90deg,#FF650D,#FECE00);color:#1E1E1E}
+  .item{font-size:26px;font-weight:900;margin:12px 0 4px;word-break:keep-all;line-height:1.3}
+  .guide{color:var(--muted);font-size:15px;font-weight:600;line-height:1.5;word-break:keep-all}
+  .code{margin:16px auto 0;border:2px dashed var(--line);border-radius:16px;padding:10px;max-width:240px}
+  .code small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+  .code strong{font-size:30px;letter-spacing:.18em;font-weight:900}
+  .stamp{display:none;position:absolute;right:14px;top:14px;transform:rotate(12deg);border:3px solid var(--bad);color:var(--bad);font-weight:900;border-radius:10px;padding:4px 10px;font-size:15px;background:#fff}
+  .stamp.on{display:block}
+  .note{color:var(--ink);font-size:14px;font-weight:700;margin-top:12px;min-height:18px}
+  .staff-btn{border:0;background:none;color:rgba(0,0,0,.55);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;margin-top:16px;cursor:pointer}
+
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+  .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  /* 모달 */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:22px;padding:22px 18px;width:100%;max-width:360px}
+  .modal h3{margin:0 0 6px;font-size:19px}
+  .modal p{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .modal .btns{display:flex;gap:8px;margin-top:12px}
+  .modal .btns button{flex:1;height:50px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+  .modal .btns .no{background:#EFEFEF}
+  .modal .btns .yes{background:var(--ink);color:#fff}
+  .modal .msg{font-weight:700;font-size:14px;margin-top:10px;min-height:18px;text-align:center}
+</style>
+</head>
+<body class="t-blue">
+<div class="wrap">
+  <header>
+    <img src="assets/logo.svg" alt="JIKKO">
+    <div class="progress" id="progress" hidden><i></i></div>
+  </header>
+
+  <!-- 인트로 -->
+  <section class="screen on" id="s-intro">
+    <div class="intro-title" id="introTitle"></div>
+    <div class="intro-sub" id="introSub"></div>
+    <img class="char" src="assets/char-blue.png" alt="">
+    <div class="intro-text" id="introText"></div>
+    <div class="prizes">
+      <div><b>특상</b>직코 AI 키링</div>
+      <div><b>1등</b>크리스마스 케이크 기프티콘</div>
+      <div><b>2등</b>스타벅스 기프티콘</div>
+      <div><b>3등</b>네이버페이 3천원권</div>
+      <div><b>4등</b>캔디&amp;젤리</div>
+    </div>
+    <button class="cta light" id="startBtn">퀴즈 시작하기</button>
+  </section>
+
+  <!-- 직군 -->
+  <section class="screen" id="s-role">
+    <div class="bubble"><span class="qn">먼저 알려주세요</span><span id="roleQ"></span></div>
+    <img class="char small" src="assets/char-blue.png" alt="">
+    <div class="opts" id="roleOpts"></div>
+  </section>
+
+  <!-- 퀴즈 -->
+  <section class="screen" id="s-quiz">
+    <div class="bubble"><span class="qn" id="qNum"></span><span id="qText"></span></div>
+    <img class="char small" id="qChar" src="assets/char-blue.png" alt="">
+    <div class="hint" id="qHint"></div>
+    <div class="opts" id="qOpts"></div>
+    <div id="qExplain"></div>
+    <button class="cta" id="qNext" hidden>다음</button>
+  </section>
+
+  <!-- 정보 입력 -->
+  <section class="screen" id="s-form">
+    <div class="sheet">
+      <h2>거의 다 왔어요!</h2>
+      <p class="lead" id="scoreLine"></p>
+      <span class="role-chip" id="roleChip"></span>
+      <label class="f" for="fName">이름</label>
+      <input class="in" id="fName" autocomplete="name" maxlength="30" placeholder="홍길동">
+      <label class="f" for="fPhone">휴대폰 번호 <em>(경품 발송용)</em></label>
+      <input class="in" id="fPhone" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000">
+      <label class="f" for="fOrg">소속 <em>(선택)</em></label>
+      <input class="in" id="fOrg" maxlength="60" placeholder="예: OO초등학교, OO교육청, 프리랜서">
+
+      <div class="agree">
+        <label class="row all"><input type="checkbox" id="agAll"><span>전체 동의</span></label>
+        <div class="row"><input type="checkbox" id="agPrivacy"><span id="agPrivacyT"></span><button class="toggle" data-t="bPrivacy">보기</button></div>
+        <div class="body" id="bPrivacy"></div>
+        <div class="row"><input type="checkbox" id="agMkt"><span id="agMktT"></span><button class="toggle" data-t="bMkt">보기</button></div>
+        <div class="body" id="bMkt"></div>
+      </div>
+      <div class="err" id="formErr"></div>
+      <button class="cta" id="submitBtn">제출하고 경품 추첨하기</button>
+    </div>
+  </section>
+
+  <!-- 추첨 -->
+  <section class="screen" id="s-draw">
+    <div class="draw-box">
+      <img class="char" src="assets/char-orange.png" alt="">
+      <div class="roll" id="roll">두근두근</div>
+      <p>경품을 뽑고 있어요!</p>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section class="screen" id="s-result">
+    <img class="char small" src="assets/char-yellow.png" alt="" style="margin-top:8px">
+    <div class="result">
+      <div class="stamp" id="stamp">수령 완료</div>
+      <span class="grade" id="rGrade"></span>
+      <div class="item" id="rItem"></div>
+      <div class="guide" id="rGuide"></div>
+      <div class="code"><small>당첨 코드</small><strong id="rCode"></strong></div>
+      <div class="note" id="rNote"></div>
+      <button class="staff-btn" id="staffBtn">스태프 확인</button>
+    </div>
+    <p class="hint" style="margin-top:14px">참여는 하루 한 번만 가능해요. 이 화면을 닫아도 다시 열면 결과가 보여요.</p>
+  </section>
+</div>
+
+<div class="modal" id="pinModal">
+  <div class="box">
+    <h3>스태프 확인</h3>
+    <p>경품을 전달한 뒤 스태프 PIN을 입력해 주세요.</p>
+    <input class="in" id="pinIn" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off">
+    <div class="msg" id="pinMsg"></div>
+    <div class="btns"><button class="no" id="pinCancel">닫기</button><button class="yes" id="pinOk">수령 처리</button></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  const C = window.APP_CONFIG;
+  const $ = id => document.getElementById(id);
+  const STORE = 'jikko_fest_2026';
+  const state = { role:'', answers:[], score:0, qi:0 };
+  const kstToday = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+  const totalSteps = 1 + C.QUIZ.length + 1;
+
+  function store(v){ try{ v===null ? localStorage.removeItem(STORE) : localStorage.setItem(STORE, JSON.stringify(v)); }catch(e){} }
+  function load(){ try{ return JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){ return null; } }
+  if (new URLSearchParams(location.search).has('reset')) { store(null); history.replaceState(null,'',location.pathname); }
+
+  function theme(t){ document.body.className = 't-' + t;
+    const c = {blue:'#2458E8',orange:'#FF650D',yellow:'#FECE00'}[t];
+    document.querySelector('meta[name=theme-color]').content = c; }
+  function show(id, step){
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    const p = $('progress');
+    if (step == null) p.hidden = true; else { p.hidden = false; p.firstElementChild.style.width = (step/totalSteps*100) + '%'; }
+    window.scrollTo(0,0);
+  }
+  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
+
+  // 인트로
+  $('introTitle').textContent = C.EVENT_TITLE;
+  $('introSub').textContent = C.EVENT_SUB;
+  $('introText').textContent = C.INTRO_TEXT;
+  $('startBtn').onclick = () => { theme('blue'); show('s-role', 0); };
+
+  // 직군
+  $('roleQ').textContent = C.ROLE_QUESTION;
+  C.ROLES.forEach(r => {
+    const b = el('button','opt', r.label);
+    if (r.desc) b.appendChild(el('small', null, r.desc));
+    b.onclick = () => { state.role = r.label; state.qi = 0; renderQ(); };
+    $('roleOpts').appendChild(b);
+  });
+
+  // 퀴즈
+  const CHAR = {blue:'assets/char-blue.png', orange:'assets/char-orange.png', yellow:'assets/char-yellow.png'};
+  function renderQ(){
+    const q = C.QUIZ[state.qi];
+    theme(q.theme || 'blue');
+    $('qNum').textContent = 'Q' + (state.qi+1) + '.';
+    $('qText').textContent = q.q;
+    $('qChar').src = CHAR[q.theme] || CHAR.blue;
+    $('qHint').textContent = C.QUIZ_HINT || '';
+    $('qExplain').innerHTML = '';
+    $('qNext').hidden = true;
+    const box = $('qOpts'); box.innerHTML = '';
+    q.options.forEach((o, i) => {
+      const b = el('button','opt', o);
+      b.onclick = () => answer(i);
+      box.appendChild(b);
+    });
+    show('s-quiz', state.qi + 1);
+  }
+  function answer(i){
+    const q = C.QUIZ[state.qi];
+    const ok = i === q.answer;
+    state.answers[state.qi] = q.options[i] + (ok ? '(O)' : '(X)');
+    if (ok) state.score++;
+    [...$('qOpts').children].forEach((b, j) => {
+      b.disabled = true;
+      if (j === q.answer) { b.classList.add('right'); b.appendChild(el('span','mark','✓')); }
+      else if (j === i) { b.classList.add('wrong'); b.appendChild(el('span','mark','✕')); }
+      else b.classList.add('dim');
+    });
+    const ex = el('div', 'explain ' + (ok ? 'ok' : 'no'));
+    ex.appendChild(el('b', null, ok ? '정답이에요!' : '아쉬워요! 정답은 "' + q.options[q.answer] + '"'));
+    ex.appendChild(document.createTextNode(q.explain || ''));
+    $('qExplain').appendChild(ex);
+    const last = state.qi === C.QUIZ.length - 1;
+    $('qNext').textContent = last ? '경품 추첨하러 가기' : '다음 문제';
+    $('qNext').hidden = false;
+    $('qNext').scrollIntoView({behavior:'smooth', block:'end'});
+  }
+  $('qNext').onclick = () => {
+    if (state.qi < C.QUIZ.length - 1) { state.qi++; renderQ(); }
+    else { theme('yellow'); $('scoreLine').textContent = C.QUIZ.length + '문제 중 ' + state.score + '문제를 맞혔어요. 정보를 입력하면 바로 추첨해요.'; $('roleChip').textContent = state.role; show('s-form', totalSteps); }
+  };
+
+  // 폼
+  $('agPrivacyT').textContent = C.PRIVACY_TITLE;
+  $('bPrivacy').textContent = C.PRIVACY_BODY;
+  $('agMktT').textContent = C.MARKETING_TITLE;
+  $('bMkt').textContent = C.MARKETING_BODY;
+  document.querySelectorAll('.toggle').forEach(t => t.onclick = e => { e.preventDefault(); $(t.dataset.t).classList.toggle('open'); });
+  $('agAll').onchange = e => { $('agPrivacy').checked = $('agMkt').checked = e.target.checked; };
+  [$('agPrivacy'), $('agMkt')].forEach(c => c.onchange = () => { $('agAll').checked = $('agPrivacy').checked && $('agMkt').checked; });
+  $('fPhone').addEventListener('input', e => {
+    const d = e.target.value.replace(/\D/g,'').slice(0,11);
+    e.target.value = d.length < 4 ? d : d.length < 8 ? d.slice(0,3)+'-'+d.slice(3) : d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4);
+  });
+
+  $('submitBtn').onclick = async () => {
+    const name = $('fName').value.trim(), phone = $('fPhone').value.replace(/\D/g,'');
+    const err = m => { $('formErr').textContent = m; };
+    if (!name) return err('이름을 입력해 주세요.');
+    if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 다시 확인해 주세요.');
+    if (!$('agPrivacy').checked) return err('개인정보 수집·이용에 동의해 주세요.');
+    if (C.MARKETING_REQUIRED && !$('agMkt').checked) return err('경품 지급을 위해 교육 정보 수신 동의가 필요해요.');
+    err('');
+    const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '제출 중...';
+    theme('orange'); show('s-draw', null); startRoll();
+    const minWait = new Promise(r => setTimeout(r, 2600));
+    let res;
+    try {
+      [res] = await Promise.all([api({ action:'submit', name, phone, role: state.role, org: $('fOrg').value.trim(),
+        quizScore: state.score + '/' + C.QUIZ.length, quizAnswers: state.answers,
+        agreePrivacy: true, agreeMarketing: $('agMkt').checked }), minWait]);
+    } catch (e) { res = { ok:false, error:'인터넷 연결을 확인하고 다시 눌러 주세요.' }; }
+    stopRoll();
+    btn.disabled = false; btn.textContent = '제출하고 경품 추첨하기';
+    if (!res.ok) { theme('yellow'); show('s-form', totalSteps); return err(res.error || '잠시 후 다시 시도해 주세요.'); }
+    const saved = { date: kstToday(), result: res.result, duplicate: !!res.duplicate };
+    store(saved);
+    renderResult(saved, true);
+  };
+
+  // 추첨 연출
+  let rollT;
+  const ROLL = ['직코 AI 키링','케이크 기프티콘','스타벅스','네이버페이','캔디&젤리'];
+  function startRoll(){ let i=0; rollT = setInterval(() => { $('roll').textContent = ROLL[i++ % ROLL.length]; }, 110); }
+  function stopRoll(){ clearInterval(rollT); }
+
+  // 결과
+  function renderResult(saved, fresh){
+    const r = saved.result;
+    theme('yellow');
+    $('rGrade').textContent = r.grade;
+    $('rGrade').className = 'grade' + (r.grade === '특상' ? ' g-special' : '');
+    $('rItem').textContent = r.item;
+    $('rGuide').textContent = r.method === '현장' ? C.PICKUP_TEXT : C.SEND_TEXT;
+    $('rCode').textContent = r.code;
+    $('stamp').classList.toggle('on', r.status === '수령완료');
+    $('rNote').textContent = saved.duplicate ? '오늘 이미 참여하셨어요. 기존 추첨 결과예요.' : '';
+    $('staffBtn').hidden = r.method !== '현장';
+    show('s-result', null);
+    if (fresh && !saved.duplicate) confetti();
+  }
+  function confetti(){
+    const box = el('div','confetti'); document.body.appendChild(box);
+    const colors = ['#2458E8','#FF650D','#fff','#12A150','#E5484D'];
+    for (let i=0;i<70;i++){ const c = el('i'); c.style.left = Math.random()*100+'vw'; c.style.background = colors[i%colors.length];
+      c.style.animationDuration = (1.8+Math.random()*1.8)+'s'; c.style.animationDelay = (Math.random()*.6)+'s'; box.appendChild(c); }
+    setTimeout(() => box.remove(), 4500);
+  }
+
+  // 스태프 PIN
+  $('staffBtn').onclick = () => { $('pinIn').value=''; $('pinMsg').textContent=''; $('pinModal').classList.add('on'); setTimeout(()=>$('pinIn').focus(),50); };
+  $('pinCancel').onclick = () => $('pinModal').classList.remove('on');
+  $('pinOk').onclick = async () => {
+    const saved = load(); if (!saved) return;
+    const pin = $('pinIn').value.trim(); if (!pin) return;
+    $('pinOk').disabled = true; $('pinMsg').textContent = '확인 중...';
+    let res; try { res = await api({ action:'redeem', code: saved.result.code, pin }); } catch(e){ res = {ok:false, error:'연결을 확인해 주세요.'}; }
+    $('pinOk').disabled = false;
+    $('pinMsg').style.color = res.ok ? (res.already ? '#E5484D' : '#12A150') : '#E5484D';
+    $('pinMsg').textContent = res.ok ? res.message : res.error;
+    if (res.ok && res.status === '수령완료') { saved.result.status = '수령완료'; store(saved); $('stamp').classList.add('on'); }
+  };
+
+  // API
+  async function api(body){
+    if (!C.API_URL && C.MOCK_WHEN_NO_API) return mock(body);
+    const r = await fetch(C.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow' });
+    return r.json();
+  }
+  function mock(b){
+    return new Promise(res => setTimeout(() => {
+      if (b.action === 'redeem') return res(b.pin !== '0000' ? {ok:true,status:'수령완료',message:'(테스트) 지급 완료로 기록했어요.'} : {ok:false,error:'PIN이 맞지 않아요.'});
+      const pool = [['특상','직코 AI 키링','현장'],['1등','크리스마스 케이크 기프티콘','발송'],['2등','스타벅스 기프티콘 1만원','발송'],['3등','네이버페이 3천원권','발송'],['4등','캔디&젤리','현장']];
+      const p = Math.random() < .5 ? pool[4] : pool[Math.floor(Math.random()*4)];
+      res({ ok:true, result:{ grade:p[0], item:p[1], method:p[2], code:'TEST1', status: p[2]==='현장'?'미수령':'발송대기' } });
+    }, 400));
+  }
+
+  // 재방문: 오늘 결과가 있으면 바로 표시
+  const saved = load();
+  if (saved && saved.date === kstToday()) renderResult(saved, false);
+})();
+</script>
+</body>
+</html>
