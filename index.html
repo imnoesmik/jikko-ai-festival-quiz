@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2458E8">
-<title>직코 AI 퀴즈 이벤트</title>
+<meta name="theme-color" content="#FECE00">
+<title>직코그라운드 퀴즈 이벤트</title>
+<link rel="preload" as="image" href="assets/intro-bg.jpg">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root{
@@ -64,11 +65,25 @@
   .explain.ok b{color:var(--ok)} .explain.no b{color:var(--bad)}
 
   /* 인트로 */
-  .intro-title{color:#fff;text-align:center;font-weight:900;font-size:30px;line-height:1.25;margin:22px 0 6px;word-break:keep-all}
-  .intro-sub{color:#fff;text-align:center;font-weight:700;opacity:.9;font-size:14px}
-  .intro-text{color:#fff;text-align:center;font-size:16px;line-height:1.55;font-weight:600;white-space:pre-line;margin:8px 0 0;word-break:keep-all}
-  .prizes{background:rgba(255,255,255,.14);border-radius:18px;padding:12px 16px;color:#fff;font-size:14px;line-height:1.8;font-weight:600;margin-top:12px}
-  .prizes b{font-weight:800;display:inline-block;min-width:44px}
+  /* 인트로: Figma 프레임(272×545, 1:2)을 화면 폭에 맞춰 깔고 글자만 위에 얹음 */
+  body.intro header{display:none}
+  body.intro .wrap{padding:0}
+  #s-intro{animation:none}
+  .stage{position:relative;width:100%;height:100dvh;min-height:560px;background:var(--yellow) url(assets/intro-bg.jpg) center/cover no-repeat}
+  .st-top,.st-bottom{position:absolute;left:18px;right:18px}
+  .st-top{top:9%;text-align:center}
+  .st-bottom{bottom:calc(16px + env(safe-area-inset-bottom))}
+  .intro-title,.intro-sub{text-shadow:0 0 10px rgba(254,206,0,.9),0 0 3px rgba(254,206,0,.9)}
+  .intro-title{margin:0;color:var(--ink);font-weight:900;font-size:clamp(25px,7.4vw,31px);line-height:1.2;letter-spacing:-.02em;word-break:keep-all}
+  .intro-sub{margin-top:6px;color:#5A4300;font-weight:700;font-size:13.5px}
+  .st-bottom{text-align:center}
+  .intro-text{color:var(--ink);font-size:clamp(19px,5.4vw,22px);line-height:1.35;font-weight:900;white-space:pre-line;word-break:keep-all}
+  .prizes{list-style:none;margin:10px auto 0;padding:10px 12px;max-width:340px;background:rgba(255,255,255,.82);border-radius:16px;
+    display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:13px;font-weight:600;color:var(--ink);text-align:left}
+  .prizes li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prizes li:first-child{grid-column:1/-1;text-align:center}
+  .prizes b{font-weight:900;color:#D94A00;margin-right:5px}
+  .target{margin-top:10px;color:#5A4300;font-size:13.5px;font-weight:800;word-break:keep-all}
 
   /* 폼 */
   .sheet{background:#fff;border-radius:24px;padding:20px 18px;margin-top:16px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
@@ -109,7 +124,6 @@
   .stamp{display:none;position:absolute;right:14px;top:14px;transform:rotate(12deg);border:3px solid var(--bad);color:var(--bad);font-weight:900;border-radius:10px;padding:4px 10px;font-size:15px;background:#fff}
   .stamp.on{display:block}
   .note{color:var(--ink);font-size:14px;font-weight:700;margin-top:12px;min-height:18px}
-  .again-btn{display:block;margin:14px auto 0;border:2px solid rgba(0,0,0,.25);background:rgba(255,255,255,.55);color:#4A3000;font:inherit;font-size:14px;font-weight:800;padding:10px 18px;border-radius:999px;cursor:pointer}
   .staff-btn{border:0;background:none;color:rgba(0,0,0,.55);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;margin-top:16px;cursor:pointer}
 
   .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
@@ -129,7 +143,7 @@
   .modal .msg{font-weight:700;font-size:14px;margin-top:10px;min-height:18px;text-align:center}
 </style>
 </head>
-<body class="t-blue">
+<body class="t-yellow intro">
 <div class="wrap">
   <header>
     <img src="assets/logo.svg" alt="JIKKO">
@@ -137,19 +151,26 @@
   </header>
 
   <!-- 인트로 -->
+  <!-- 배경: Figma 2246:35 프레임 (assets/intro-bg.jpg, 1:2). 로고·캐릭터·눈산이 그림에 포함 -->
   <section class="screen on" id="s-intro">
-    <div class="intro-title" id="introTitle"></div>
-    <div class="intro-sub" id="introSub"></div>
-    <img class="char" src="assets/char-blue.png" alt="">
-    <div class="intro-text" id="introText"></div>
-    <div class="prizes">
-      <div><b>특상</b>직코 AI 키링</div>
-      <div><b>1등</b>크리스마스 케이크 기프티콘</div>
-      <div><b>2등</b>스타벅스 기프티콘</div>
-      <div><b>3등</b>네이버페이 3천원권</div>
-      <div><b>4등</b>캔디&amp;젤리</div>
+    <div class="stage">
+      <div class="st-top">
+        <h1 class="intro-title" id="introTitle"></h1>
+        <div class="intro-sub" id="introSub"></div>
+      </div>
+      <div class="st-bottom">
+        <div class="intro-text" id="introText"></div>
+        <ul class="prizes">
+          <li><b>특상</b>직코 AI 키링</li>
+          <li><b>1등</b>크리스마스 케이크</li>
+          <li><b>2등</b>네이버페이 1만원권</li>
+          <li><b>3등</b>스타벅스 기프티콘</li>
+          <li><b>4등</b>캔디&amp;젤리</li>
+        </ul>
+        <button class="cta" id="startBtn">퀴즈 시작하기</button>
+        <div class="target" id="introTarget"></div>
+      </div>
     </div>
-    <button class="cta light" id="startBtn">퀴즈 시작하기</button>
   </section>
 
   <!-- 직군 -->
@@ -217,8 +238,6 @@
       <div class="note" id="rNote"></div>
       <button class="staff-btn" id="staffBtn">스태프 확인</button>
     </div>
-    <p class="hint" style="margin-top:14px">한 휴대폰 번호당 하루 한 번 참여할 수 있어요.<br>이 화면을 닫아도 다시 열면 결과가 보여요.</p>
-    <button class="again-btn" id="againBtn">다른 분 정보로 새로 참여하기</button>
   </section>
 </div>
 
@@ -263,6 +282,8 @@
   $('introTitle').textContent = C.EVENT_TITLE;
   $('introSub').textContent = C.EVENT_SUB;
   $('introText').textContent = C.INTRO_TEXT;
+  $('introTarget').textContent = C.TARGET_TEXT || '';
+  document.title = C.EVENT_TITLE;
   $('startBtn').onclick = () => { theme('blue'); show('s-role', 0); };
 
   // 직군
@@ -361,7 +382,7 @@
 
   // 추첨 연출
   let rollT;
-  const ROLL = ['직코 AI 키링','케이크 기프티콘','스타벅스','네이버페이','캔디&젤리'];
+  const ROLL = ['직코 AI 키링','케이크 기프티콘','네이버페이','스타벅스','캔디&젤리'];
   function startRoll(){ let i=0; rollT = setInterval(() => { $('roll').textContent = ROLL[i++ % ROLL.length]; }, 110); }
   function stopRoll(){ clearInterval(rollT); }
 
@@ -411,14 +432,11 @@
   function mock(b){
     return new Promise(res => setTimeout(() => {
       if (b.action === 'redeem') return res(b.pin !== '0000' ? {ok:true,status:'수령완료',message:'(테스트) 지급 완료로 기록했어요.'} : {ok:false,error:'PIN이 맞지 않아요.'});
-      const pool = [['특상','직코 AI 키링','현장'],['1등','크리스마스 케이크 기프티콘','발송'],['2등','스타벅스 기프티콘 1만원','발송'],['3등','네이버페이 3천원권','발송'],['4등','캔디&젤리','현장']];
+      const pool = [['특상','직코 AI 키링','현장'],['1등','크리스마스 케이크 기프티콘','발송'],['2등','네이버페이 1만원권','발송'],['3등','스타벅스 기프티콘','발송'],['4등','캔디&젤리','현장']];
       const p = Math.random() < .5 ? pool[4] : pool[Math.floor(Math.random()*4)];
       res({ ok:true, result:{ grade:p[0], item:p[1], method:p[2], code:'TEST1', status: p[2]==='현장'?'미수령':'발송대기' } });
     }, 400));
   }
-
-  // 같은 기기로 다른 사람이 참여: 저장된 결과를 지우고 처음부터 (번호당 하루 1회는 서버가 막음)
-  $('againBtn').onclick = () => { store(null); location.replace(location.pathname); };
 
   // 재방문: 오늘 결과가 있으면 바로 표시
   const saved = load();
