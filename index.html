@@ -81,8 +81,9 @@
   .prizes{list-style:none;margin:10px auto 0;padding:10px 12px;max-width:340px;background:rgba(255,255,255,.82);border-radius:16px;
     display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:13px;font-weight:600;color:var(--ink);text-align:left}
   .prizes li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .prizes li:first-child{grid-column:1/-1;text-align:center}
+  .prizes li:nth-child(1),.prizes li:nth-child(2),.prizes li:nth-child(5){grid-column:1/-1;text-align:center}
   .prizes b{font-weight:900;color:#D94A00;margin-right:5px}
+  #startBtn{background:#EB3A3E;box-shadow:0 4px 0 #B3262A} /* 산타모자 빨강 (Figma 캐릭터에서 추출) */
   .target{margin-top:10px;color:#5A4300;font-size:13.5px;font-weight:800;word-break:keep-all}
 
   /* 폼 */
@@ -162,10 +163,10 @@
         <div class="intro-text" id="introText"></div>
         <ul class="prizes">
           <li><b>특상</b>직코 AI 키링</li>
-          <li><b>1등</b>크리스마스 케이크</li>
-          <li><b>2등</b>네이버페이 1만원권</li>
-          <li><b>3등</b>스타벅스 기프티콘</li>
-          <li><b>4등</b>캔디&amp;젤리</li>
+          <li><b>1등</b>투썸플레이스 크리스마스 케이크</li>
+          <li><b>2등</b>네이버페이 상품권</li>
+          <li><b>3등</b>스타벅스 아메리카노</li>
+          <li><b>4등</b>달콤한 간식</li>
         </ul>
         <button class="cta" id="startBtn">퀴즈 시작하기</button>
         <div class="target" id="introTarget"></div>
@@ -176,7 +177,7 @@
   <!-- 직군 -->
   <section class="screen" id="s-role">
     <div class="bubble"><span class="qn">먼저 알려주세요</span><span id="roleQ"></span></div>
-    <img class="char small" src="assets/char-blue.png" alt="">
+    <img class="char small" src="assets/char-yellow.png" alt="">
     <div class="opts" id="roleOpts"></div>
   </section>
 
@@ -284,7 +285,7 @@
   $('introText').textContent = C.INTRO_TEXT;
   $('introTarget').textContent = C.TARGET_TEXT || '';
   document.title = C.EVENT_TITLE;
-  $('startBtn').onclick = () => { theme('blue'); show('s-role', 0); };
+  $('startBtn').onclick = () => { theme('yellow'); show('s-role', 0); };
 
   // 직군
   $('roleQ').textContent = C.ROLE_QUESTION;
@@ -382,7 +383,7 @@
 
   // 추첨 연출
   let rollT;
-  const ROLL = ['직코 AI 키링','케이크 기프티콘','네이버페이','스타벅스','캔디&젤리'];
+  const ROLL = ['직코 AI 키링','투썸 케이크','네이버페이','스타벅스','달콤한 간식'];
   function startRoll(){ let i=0; rollT = setInterval(() => { $('roll').textContent = ROLL[i++ % ROLL.length]; }, 110); }
   function stopRoll(){ clearInterval(rollT); }
 
@@ -432,7 +433,7 @@
   function mock(b){
     return new Promise(res => setTimeout(() => {
       if (b.action === 'redeem') return res(b.pin !== '0000' ? {ok:true,status:'수령완료',message:'(테스트) 지급 완료로 기록했어요.'} : {ok:false,error:'PIN이 맞지 않아요.'});
-      const pool = [['특상','직코 AI 키링','현장'],['1등','크리스마스 케이크 기프티콘','발송'],['2등','네이버페이 1만원권','발송'],['3등','스타벅스 기프티콘','발송'],['4등','캔디&젤리','현장']];
+      const pool = [['특상','직코 AI 키링','현장'],['1등','투썸플레이스 크리스마스 케이크','발송'],['2등','네이버페이 상품권','발송'],['3등','스타벅스 아메리카노','발송'],['4등','달콤한 간식','현장']];
       const p = Math.random() < .5 ? pool[4] : pool[Math.floor(Math.random()*4)];
       res({ ok:true, result:{ grade:p[0], item:p[1], method:p[2], code:'TEST1', status: p[2]==='현장'?'미수령':'발송대기' } });
     }, 400));
