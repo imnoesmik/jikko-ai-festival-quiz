@@ -109,6 +109,7 @@
   .stamp{display:none;position:absolute;right:14px;top:14px;transform:rotate(12deg);border:3px solid var(--bad);color:var(--bad);font-weight:900;border-radius:10px;padding:4px 10px;font-size:15px;background:#fff}
   .stamp.on{display:block}
   .note{color:var(--ink);font-size:14px;font-weight:700;margin-top:12px;min-height:18px}
+  .again-btn{display:block;margin:14px auto 0;border:2px solid rgba(0,0,0,.25);background:rgba(255,255,255,.55);color:#4A3000;font:inherit;font-size:14px;font-weight:800;padding:10px 18px;border-radius:999px;cursor:pointer}
   .staff-btn{border:0;background:none;color:rgba(0,0,0,.55);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;margin-top:16px;cursor:pointer}
 
   .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
@@ -178,8 +179,10 @@
       <input class="in" id="fName" autocomplete="name" maxlength="30" placeholder="홍길동">
       <label class="f" for="fPhone">휴대폰 번호 <em>(경품 발송용)</em></label>
       <input class="in" id="fPhone" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000">
-      <label class="f" for="fOrg">소속 <em>(선택)</em></label>
-      <input class="in" id="fOrg" maxlength="60" placeholder="예: OO초등학교, OO교육청, 프리랜서">
+      <label class="f" for="fEmail">이메일</label>
+      <input class="in" id="fEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="예: hong@naver.com, hong@sen.go.kr">
+      <label class="f" for="fOrg">소속 기관/학교 <em>(프리랜서는 '개인'으로 기재)</em></label>
+      <input class="in" id="fOrg" maxlength="60" placeholder="예: OO초등학교, OO교육청, 개인">
 
       <div class="agree">
         <label class="row all"><input type="checkbox" id="agAll"><span>전체 동의</span></label>
@@ -214,7 +217,8 @@
       <div class="note" id="rNote"></div>
       <button class="staff-btn" id="staffBtn">스태프 확인</button>
     </div>
-    <p class="hint" style="margin-top:14px">참여는 하루 한 번만 가능해요. 이 화면을 닫아도 다시 열면 결과가 보여요.</p>
+    <p class="hint" style="margin-top:14px">한 휴대폰 번호당 하루 한 번 참여할 수 있어요.<br>이 화면을 닫아도 다시 열면 결과가 보여요.</p>
+    <button class="again-btn" id="againBtn">다른 분 정보로 새로 참여하기</button>
   </section>
 </div>
 
@@ -235,6 +239,8 @@
   const $ = id => document.getElementById(id);
   const STORE = 'jikko_fest_2026';
   const state = { role:'', answers:[], score:0, qi:0 };
+  // 이메일 최소 조건: 아이디@도메인.끝(2글자 이상). 공백·골뱅이 중복 불가. sen.go.kr 같은 기관 메일도 통과
+  const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i;
   const kstToday = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
   const totalSteps = 1 + C.QUIZ.length + 1;
 
@@ -327,9 +333,12 @@
 
   $('submitBtn').onclick = async () => {
     const name = $('fName').value.trim(), phone = $('fPhone').value.replace(/\D/g,'');
+    const email = $('fEmail').value.trim().toLowerCase(), org = $('fOrg').value.trim();
     const err = m => { $('formErr').textContent = m; };
     if (!name) return err('이름을 입력해 주세요.');
     if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 다시 확인해 주세요.');
+    if (!EMAIL_RE.test(email)) return err('이메일을 형식에 맞게 입력해 주세요. 예: hong@naver.com');
+    if (org.length < 2) return err("소속 기관/학교를 2글자 이상 입력해 주세요. 프리랜서는 '개인'으로 적어 주세요.");
     if (!$('agPrivacy').checked) return err('개인정보 수집·이용에 동의해 주세요.');
     if (C.MARKETING_REQUIRED && !$('agMkt').checked) return err('경품 지급을 위해 교육 정보 수신 동의가 필요해요.');
     err('');
@@ -338,7 +347,7 @@
     const minWait = new Promise(r => setTimeout(r, 2600));
     let res;
     try {
-      [res] = await Promise.all([api({ action:'submit', name, phone, role: state.role, org: $('fOrg').value.trim(),
+      [res] = await Promise.all([api({ action:'submit', name, phone, role: state.role, org, email,
         quizScore: state.score + '/' + C.QUIZ.length, quizAnswers: state.answers,
         agreePrivacy: true, agreeMarketing: $('agMkt').checked }), minWait]);
     } catch (e) { res = { ok:false, error:'인터넷 연결을 확인하고 다시 눌러 주세요.' }; }
@@ -407,6 +416,9 @@
       res({ ok:true, result:{ grade:p[0], item:p[1], method:p[2], code:'TEST1', status: p[2]==='현장'?'미수령':'발송대기' } });
     }, 400));
   }
+
+  // 같은 기기로 다른 사람이 참여: 저장된 결과를 지우고 처음부터 (번호당 하루 1회는 서버가 막음)
+  $('againBtn').onclick = () => { store(null); location.replace(location.pathname); };
 
   // 재방문: 오늘 결과가 있으면 바로 표시
   const saved = load();
