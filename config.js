@@ -4,7 +4,7 @@
 // ───────────────────────────────────────────────
 window.APP_CONFIG = {
   // Apps Script 웹 앱 URL (배포 후 붙여 넣기)
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbxqxa4OaNlz-PqMoscE_J18k88Jd2W_NDCAQ6yUnwt_Eg6d22sNdgqZMkO0yCHXKgeWxw/exec',
   // API_URL이 비어 있으면 가짜 응답으로 화면만 테스트합니다.
   MOCK_WHEN_NO_API: true,
 
