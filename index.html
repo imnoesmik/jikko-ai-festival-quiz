@@ -97,6 +97,8 @@
   /* 참여 안내 */
   .notice{margin-top:22px}
   .notice .body{white-space:pre-line;word-break:keep-all;font-size:16.5px;line-height:1.65;font-weight:600;color:var(--ink)}
+  .notice .body .target{display:block;margin:8px 0;padding:12px 14px;background:#FFF3D1;border-left:5px solid #FF650D;border-radius:12px;font-size:17px;font-weight:800;line-height:1.6;color:var(--ink)}
+  .notice .body strong{font-weight:900;color:var(--ink);background:linear-gradient(transparent 60%,#FECE00 60%)}
   .notice .time{display:inline-block;margin-top:14px;background:#FFF3D1;color:#6B4500;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px}
   #noticeBtn{background:#EB3A3E;box-shadow:0 4px 0 #B3262A}
 
@@ -336,7 +338,11 @@
   $('introText').textContent = C.INTRO_TEXT;
   $('introTarget').textContent = C.TARGET_TEXT || '';
   document.title = C.EVENT_TITLE;
-  $('noticeBody').textContent = C.NOTICE_TEXT || '';
+  // 안내 문구: 글자는 먼저 이스케이프한 뒤 [[대상]]·**굵게** 표시만 태그로 바꿈
+  $('noticeBody').innerHTML = String(C.NOTICE_TEXT || '')
+    .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
+    .replace(/\[\[([\s\S]+?)\]\]/g, '<span class="target">$1</span>')
+    .replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
   $('noticeTime').textContent = C.NOTICE_TIME ? '⏱ ' + C.NOTICE_TIME : '';
   $('noticeTime').hidden = !C.NOTICE_TIME;
   $('startBtn').onclick = () => {
