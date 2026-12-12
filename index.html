@@ -92,7 +92,14 @@
   .prizes li:nth-child(1),.prizes li:nth-child(2),.prizes li:nth-child(5){grid-column:1/-1;text-align:center}
   .prizes b{font-weight:900;color:#D94A00;margin-right:5px}
   #startBtn{background:#EB3A3E;box-shadow:0 4px 0 #B3262A} /* 산타모자 빨강 (Figma 캐릭터에서 추출) */
+  .prize-note{margin-top:6px;color:#5A4300;font-size:12.5px;font-weight:700;word-break:keep-all}
   .target{margin-top:10px;color:#5A4300;font-size:13.5px;font-weight:800;word-break:keep-all}
+
+  /* 참여 안내 */
+  .notice{margin-top:22px}
+  .notice .body{white-space:pre-line;word-break:keep-all;font-size:16.5px;line-height:1.65;font-weight:600;color:var(--ink)}
+  .notice .time{display:inline-block;margin-top:14px;background:#FFF3D1;color:#6B4500;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px}
+  #noticeBtn{background:#EB3A3E;box-shadow:0 4px 0 #B3262A}
 
   /* 폼 */
   .sheet{background:#fff;border-radius:24px;padding:20px 18px;margin-top:16px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
@@ -202,9 +209,21 @@
           <li><b>3등</b>스타벅스 아메리카노</li>
           <li><b>4등</b>달콤한 간식</li>
         </ul>
+        <div class="prize-note" id="prizeNote"></div>
         <button class="cta" id="startBtn">퀴즈 시작하기</button>
         <div class="target" id="introTarget"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- 참여 안내 (퀴즈 시작하기 다음 첫 화면) -->
+  <section class="screen" id="s-notice">
+    <img class="char small" src="assets/char-yellow.png" alt="" style="margin-top:8px">
+    <div class="sheet notice">
+      <h2>참여 전에 확인해 주세요</h2>
+      <div class="body" id="noticeBody"></div>
+      <span class="time" id="noticeTime"></span>
+      <button class="cta" id="noticeBtn">시작하기</button>
     </div>
   </section>
 
@@ -319,7 +338,16 @@
   $('introText').textContent = C.INTRO_TEXT;
   $('introTarget').textContent = C.TARGET_TEXT || '';
   document.title = C.EVENT_TITLE;
-  $('startBtn').onclick = () => { theme('yellow'); show('s-role', 0); };
+  const MIN_TOP = C.MIN_SCORE_FOR_TOP || 0;
+  $('prizeNote').textContent = MIN_TOP ? '※ 특상~3등은 퀴즈 ' + C.QUIZ.length + '문제 중 ' + MIN_TOP + '문제 이상 맞힌 분만 추첨해요' : '';
+  $('noticeBody').textContent = C.NOTICE_TEXT || '';
+  $('noticeTime').textContent = C.NOTICE_TIME ? '⏱ ' + C.NOTICE_TIME : '';
+  $('noticeTime').hidden = !C.NOTICE_TIME;
+  $('startBtn').onclick = () => {
+    theme('yellow');
+    if (C.NOTICE_TEXT) show('s-notice', null); else show('s-role', 0);
+  };
+  $('noticeBtn').onclick = () => show('s-role', 0);
 
   // 직군
   $('roleQ').textContent = C.ROLE_QUESTION;
@@ -371,7 +399,8 @@
   }
   $('qNext').onclick = () => {
     if (state.qi < C.QUIZ.length - 1) { state.qi++; renderQ(); }
-    else { theme('yellow'); $('scoreLine').textContent = C.QUIZ.length + '문제 중 ' + state.score + '문제를 맞혔어요. 정보를 입력하면 바로 추첨해요.'; $('roleChip').textContent = state.role; show('s-form', totalSteps); }
+    else { theme('yellow'); $('scoreLine').textContent = C.QUIZ.length + '문제 중 ' + state.score + '문제를 맞혔어요. ' +
+      (!MIN_TOP || state.score >= MIN_TOP ? '정보를 입력하면 바로 경품을 추첨해요.' : '정보를 입력하면 참여 선물을 드려요. (특상~3등 추첨은 ' + MIN_TOP + '문제 이상 정답 시)'); $('roleChip').textContent = state.role; show('s-form', totalSteps); }
   };
 
   // 폼
@@ -499,7 +528,8 @@
     return new Promise(res => setTimeout(() => {
       if (b.action === 'redeem') return res(b.pin !== '0000' ? {ok:true,status:'수령완료',message:'(테스트) 지급 완료로 기록했어요.'} : {ok:false,error:'PIN이 맞지 않아요.'});
       const pool = [['특상','직코 AI 키링','현장'],['1등','투썸플레이스 크리스마스 케이크','발송'],['2등','네이버페이 상품권','발송'],['3등','스타벅스 아메리카노','발송'],['4등','달콤한 간식','현장']];
-      const p = Math.random() < .5 ? pool[4] : pool[Math.floor(Math.random()*4)];
+      const sc = (b.quizAnswers||[]).filter(a => /\(O\)$/.test(a)).length;
+      const p = (MIN_TOP && sc < MIN_TOP) || Math.random() < .5 ? pool[4] : pool[Math.floor(Math.random()*4)];
       res({ ok:true, result:{ grade:p[0], item:p[1], method:p[2], code:'TEST1', status: p[2]==='현장'?'미수령':'발송대기' } });
     }, 400));
   }
